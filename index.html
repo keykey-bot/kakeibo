@@ -405,7 +405,7 @@ function accCard(x,m){
   h+='<div class="sec">出金</div>';
   if(tks.length){
     h+='<details class="tk"><summary class="row"><span class="nm">個人立て替え費<span class="badge">'+tks.length+'件・内訳を見る</span></span><span class="amt num out">−'+yen(s.tk)+'</span></summary><div class="inner">'+
-      tks.map(function(e){return '<button class="row" '+(canEdit(e.account)?'data-act="edit"':'disabled style="cursor:default;opacity:1"')+' data-id="'+e.id+'"><span class="nm">'+esc(e.name)+(e.kind==='tatekae'?'<small>'+esc((e.date||'').slice(5).replace('-','/'))+'</small>':'')+'</span><span class="amt num out">−'+yen(e.amount)+'</span></button>'}).join('')+'</div></details>';
+      tks.map(function(e){return '<button class="row" '+(canEdit(e.account)?'data-act="edit"':'disabled style="cursor:default;opacity:1"')+' data-id="'+e.id+'"><span class="nm">'+esc(e.name)+(e.auto?'<span class="badge">自動</span>':'')+(e.kind==='tatekae'?'<small>'+esc((e.date||'').slice(5).replace('-','/'))+'</small>':'')+'</span><span class="amt num out">−'+yen(e.amount)+'</span></button>'}).join('')+'</div></details>';
   }
   h+=(outs.length?outs.map(entryRow).join(''):(tks.length?'':'<div class="empty">まだありません</div>'));
   return h+'</div>';
@@ -440,7 +440,7 @@ function report(){
 }
 
 function admin(){
-  var h='<div class="card adm"><h3>プルダウンの項目</h3><p class="help">「自動」にチェックを入れて金額を書くと、毎月その金額が自動で記入されます。自動にした項目は入力画面のプルダウンには出ません。「自動はいつから」で選んだ月から今月まで、まだ入っていない月に記入されます（前の月を選ぶと、さかのぼって入ります）。チェックなしの項目は毎月手で入力します。「入力忘れを知らせる」にチェックを入れた項目は、翌月10日を過ぎても未入力のとき一覧の上に知らせが出ます。「個人立て替え費にまとめる」にチェックを入れた出金項目は、一覧で「個人立て替え費」の1行にまとまり、押すと内訳が開きます。</p>';
+  var h='<div class="card adm"><h3>プルダウンの項目</h3><p class="help">「自動」にチェックを入れて金額を書くと、毎月その金額が自動で記入されます。自動にした項目は入力画面のプルダウンには出ません。「自動はいつから」で選んだ月から今月まで、まだ入っていない月に記入されます（前の月を選ぶと、さかのぼって入ります）。チェックなしの項目は毎月手で入力します。「入力忘れを知らせる」にチェックを入れた項目は、翌月10日を過ぎても未入力のとき一覧の上に知らせが出ます。「個人立て替え費にまとめる」にチェックを入れた出金項目は、一覧で「個人立て替え費」の1行にまとまり、押すと内訳が開きます。「自動」と両方にチェックを入れると、毎月自動で記入されたうえで個人立て替え費の内訳に入ります。</p>';
   ACC.forEach(function(a){[['in','入金'],['out','出金']].forEach(function(t){
     h+='<div class="sec">'+accName(a.id)+'　'+t[1]+'</div><div class="scroll"><table><tr><th>項目名</th><th>自動</th><th>毎月の金額</th><th>自動はいつから</th><th>入力忘れを知らせる</th><th>'+(t[0]==='out'?'個人立て替え費にまとめる':'')+'</th><th></th></tr>';
     S.cats.filter(function(c){return c.account===a.id&&c.type===t[0]}).forEach(function(c){
