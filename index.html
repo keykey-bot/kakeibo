@@ -528,6 +528,7 @@ function csv(m){
 }
 
 document.addEventListener('click',async function(ev){
+  var ae=document.activeElement;if(ae&&ae!==ev.target&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName)&&$('app').contains(ae)){var ev0=ae.value;ae.blur();if(ae.dataset&&(ae.dataset.cat||ae.dataset.set||ae.dataset.nm||ae.dataset.preset||ae.dataset.mark)&&ae.type!=='checkbox'&&ae._sent!==ev0){ae._sent=ev0;ae.dispatchEvent(new Event('change',{bubbles:true}))}}
   var t=ev.target.closest('[data-act]');if(!t)return;var act=t.dataset.act,d=draft;
   if(act==='dlg-yes'||act==='dlg-no'){if(ask.res)ask.res(act==='dlg-yes');return}
   if(act==='g-setup'||act==='g-change'){
@@ -594,14 +595,15 @@ document.addEventListener('change',async function(ev){
     else if(f2==='monthly')cat.monthly=t.checked;
     else if(f2==='tk')cat.tk=t.checked;
     else if(f2==='auto'){cat.auto=t.checked;if(t.checked)cat.autoFrom=nowYM()}
-    saveCat(cat);return}
+    S.cats=S.cats.map(function(c){return c.id===cat.id?cat:c});saveCat(cat);return}
   if(t.dataset.start){var nv=t.value;if(/^\d{4}-\d{2}$/.test(nv)&&nv<=nowYM()&&FRESH.settings){var ov=S.startMonth;S.cats.forEach(function(c){if(!c.autoFrom||c.autoFrom===ov){var c2=clone(c);c2.autoFrom=nv;saveCat(c2)}});S.startMonth=nv;saveSettings()}return}
   if(t.dataset.nm){var v=t.value.trim();if(v){S.names=S.names||{};S.names[t.dataset.nm]=v;saveSettings()}return}
   if(t.dataset.preset){S.tkPresets=S.tkPresets||{};S.tkPresets[t.dataset.preset]=t.value.split(/[、,，]/).map(function(x){return x.trim()}).filter(Boolean);saveSettings();return}
   if(t.dataset.set){var p=t.dataset.set.split('.'),o=S;for(var i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=Math.round(Number(t.value)||0);saveSettings();return}
   if(t.dataset.mark){var m2=S.invest[t.dataset.mark];m2.marks=m2.marks||{};if(t.value==='')delete m2.marks[nowYM()];else m2.marks[nowYM()]=Math.round(Number(t.value)||0);saveSettings();return}
 });
-document.addEventListener('input',function(ev){if(ev.target.id==='d-name'){readFields();syncSave()}});
+document.addEventListener('input',function(ev){var t=ev.target;if(t.id==='d-name'){readFields();syncSave();return}
+  if(t.dataset&&(t.dataset.cat||t.dataset.set||t.dataset.nm||t.dataset.preset||t.dataset.mark)&&t.type!=='checkbox'){clearTimeout(t._tm);t._tm=setTimeout(function(){if(!document.body.contains(t)||t._sent===t.value)return;t._sent=t.value;t.dispatchEvent(new Event('change',{bubbles:true}))},1200)}});
 document.addEventListener('keydown',function(ev){
   if(!draft)return;
   if(ask.res)return;
