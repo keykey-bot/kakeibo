@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function codes() { return get(/databases/$(database)/documents/secret/codes).data; }
+    function isMember() { return signedIn() && exists(/databases/$(database)/documents/members/$(request.auth.uid)); }
+    function isOwner() { return isMember() && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.role == 'owner'; }
+    function validCodes(d) {
+      return d.keys().hasOnly(['owner', 'partner'])
+        && d.owner is string && d.owner.size() >= 6 && d.owner.size() <= 100
+        && d.partner is string && d.partner.size() >= 6 && d.partner.size() <= 100
+        && d.owner != d.partner;
+    }
+
+    // 合言葉：誰も読めない。最初の1回だけ作成でき、その後は管理者だけが変更できる
+    match /secret/codes {
+      allow read: if false;
+      allow create: if signedIn() && validCodes(request.resource.data);
+      allow update: if isOwner() && validCodes(request.resource.data);
+      allow delete: if false;
+    }
+    // 初期設定が済んだかどうかの目印
+    match /meta/info {
+      allow read: if signedIn();
+      allow create: if signedIn();
+      allow update, delete: if isOwner();
+    }
+    // 参加している端末：正しい合言葉を添えたときだけ登録できる
+    match /members/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['role', 'code'])
+        && ((request.resource.data.role == 'owner' && request.resource.data.code == codes().owner)
+         || (request.resource.data.role == 'partner' && request.resource.data.code == codes().partner));
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+    // 設定と項目：見るのは参加者、変更は管理者だけ
+    match /settings/{doc} { allow read: if isMember(); allow write: if isOwner(); }
+    match /cats/{doc} { allow read: if isMember(); allow write: if isOwner(); }
+    // 記録：口座1は管理者だけが変更、口座2は参加者なら変更できる
+    match /acc1/{year}/entries/{id} { allow read: if isMember(); allow write: if isOwner(); }
+    match /acc2/{year}/entries/{id} { allow read, write: if isMember(); }
+  }
+}
